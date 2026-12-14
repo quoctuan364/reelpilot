@@ -1,44 +1,45 @@
-# ReelPilot Studio v2.0 — Auto-Video Pipeline, Telegram Mobile & Shorts/Reels Publisher
+# ReelPilot Studio
 
-[![Zero Dependencies](https://img.shields.io/badge/ZERO_DEPENDENCIES-NODE_SQLITE_WAL-0B0E14?style=for-the-badge&labelColor=10B981)](https://github.com/quoctuan364/reelpilot)
-[![YouTube Shorts](https://img.shields.io/badge/YOUTUBE-DATA_API_V3-EF4444?style=for-the-badge&labelColor=0B0E14)](#)
-[![Facebook Reels](https://img.shields.io/badge/FACEBOOK-META_GRAPH_API-3B82F6?style=for-the-badge&labelColor=0B0E14)](#)
-[![Telegram Bot](https://img.shields.io/badge/MOBILE-TELEGRAM_BOT-06B6D4?style=for-the-badge&labelColor=0B0E14)](#)
+Công cụ chạy local bằng Node.js (`node:sqlite`, không dùng thư viện npm ngoài) hỗ trợ tạo kịch bản, tải footage dọc 9:16, ghép video `.mp4` bằng FFmpeg và hẹn giờ đăng lên YouTube Shorts / Facebook Page Reels. Có thêm chế độ Dry-Run để chạy thử an toàn và điều khiển từ xa qua Telegram Bot.
 
-**ReelPilot Studio v2.0** là hệ thống tự động hóa video ngắn `9:16` chạy cục bộ trên máy cá nhân (`Node.js >= 22.5 + node:sqlite WAL`, **0 thư viện ngoài**) — cho phép **ra lệnh từ điện thoại qua Telegram Bot → tự viết kịch bản & phụ đề `.SRT` bằng Gemini AI → tự tải cảnh nền 9:16 miễn phí từ Pexels → tự ghép giọng đọc & dựng `.MP4` bằng FFmpeg → duyệt 1 chạm và tự đăng lên YouTube Shorts & Facebook Page Reels**.
+![Giao diện ReelPilot Studio](./preview-v2.png)
 
-![ReelPilot Studio v2.0 — Auto-Video Pipeline Dashboard](./preview-v2.png)
+## Luồng xử lý
 
----
+1. **Tạo kịch bản & phụ đề `.SRT`:** Gọi Gemini API (`gemini-2.5-flash`) để chia 4–6 cảnh kèm lời thoại, chữ phụ đề và từ khóa tìm video nền (có chế độ offline preview để test khi chưa nhập key).
+2. **Tải clip nền 9:16:** Tìm và tải video dọc từ Pexels Video API theo từng cảnh.
+3. **Dựng `.MP4` (1080×1920):** Dùng FFmpeg scale/crop 9:16, ghép các cảnh, tạo giọng đọc (Windows `System.Speech`) và gắn phụ đề vào vùng an toàn.
+4. **Hẹn giờ & đăng bài:** Bộ lập lịch chạy ngầm mỗi 15 giây, hỗ trợ đăng qua YouTube Data API v3 (OAuth 2.0) và Meta Graph API v21.0 (Facebook Page). Mặc định chạy **Dry-Run** cho đến khi bạn tự bật **Live Publishing**.
+5. **Điều khiển qua Telegram (tùy chọn):** Gửi `/make <chủ đề>` cho bot cá nhân để tạo video, sau đó duyệt đăng, hẹn giờ hoặc xóa nháp ngay trên điện thoại.
 
-## Kiến trúc Dây Chuyền Tự Động (v2.0)
+## Yêu cầu & cách chạy
 
-1. **Điều khiển từ điện thoại (`Telegram Bot`):** Nhắn `/make <chủ đề>` cho bot Telegram của riêng bạn → bot chạy toàn bộ quy trình rồi gửi video/kịch bản về điện thoại kèm nút **`✅ Duyệt & Đăng Ngay`**, **`⏰ Hẹn +1 Giờ`**, **`🗑 Xóa Nháp`**.
-2. **Sinh kịch bản, cảnh quay & phụ đề `.SRT` (`Gemini 2.5 Flash`):** Tự động chia 4–6 cảnh kèm lời thoại, chữ phụ đề ngắn và từ khóa tiếng Anh tìm video nền (có sẵn **Offline Preview** khi chưa gắn key).
-3. **Tự lấy video nền 9:16 sạch bản quyền (`Pexels Video API`):** Tự tìm và tải cảnh dọc HD không dính bản quyền theo từng cảnh kịch bản.
-4. **Tự dựng `.MP4` 1080×1920 (`FFmpeg` + Windows Speech TTS):** Tự scale/crop 9:16, ghép các cảnh, trộn giọng đọc và đốt phụ đề chữ lớn trong vùng an toàn.
-5. **Tự đăng đa nền tảng (`YouTube Data API v3` + `Meta Graph API v21.0`):** Hỗ trợ đầy đủ chế độ **Dry-Run (Chạy thử an toàn)** và **Live Publishing (Đăng thật)** kèm bộ lập lịch quét mỗi 15 giây.
+- **Node.js >= 22.5.0** (tích hợp sẵn `node:sqlite`)
+- **FFmpeg** (cần nếu muốn tự động ghép `.mp4`):
 
----
+```powershell
+winget install Gyan.FFmpeg
+```
 
-## Khởi chạy nhanh (Windows 1-Click)
+Chạy ứng dụng:
 
-1. Nhấp đúp **`start-reelpilot.bat`** → mở trình duyệt tại `http://localhost:4330`.
-2. *(Tùy chọn để bật render `.MP4` tự động)* Cài miễn phí FFmpeg bằng 1 lệnh PowerShell:
-   ```powershell
-   winget install Gyan.FFmpeg
-   ```
-   Sau đó mở lại `start-reelpilot.bat`.
+```bash
+git clone https://github.com/quoctuan364/reelpilot.git
+cd reelpilot
+node server/index.js
+```
 
----
+Truy cập `http://localhost:4330` (trên Windows có thể nhấp đúp `start-reelpilot.bat`). Dữ liệu lưu tại `data/reelpilot.sqlite`.
 
-## Hướng dẫn gắn tài khoản thật (tab *Kết Nối API & Telegram*)
+## Cấu hình API (trong tab Kết Nối API & Telegram)
 
-1. **Telegram Bot (ra lệnh từ điện thoại):**
-   - Mở Telegram tìm `@BotFather` → gõ `/newbot` → lấy **Bot Token** dán vào ReelPilot → bấm **Bật lắng nghe Telegram Bot**.
-   - Nhắn `/start` cho bot trên điện thoại để bot trả về **Owner Chat ID**, dán mã này vào ReelPilot để khóa quyền chỉ riêng bạn sử dụng.
-2. **Pexels API Key (miễn phí):** Đăng ký tại `https://www.pexels.com/api/` để tự tải video dọc `9:16` sạch bản quyền.
-3. **Gemini API Key (miễn phí):** Lấy tại `https://aistudio.google.com/` để viết kịch bản & tiêu đề/hashtag bằng `gemini-2.5-flash`.
-4. **YouTube Shorts (Google Cloud Console):** Bật **YouTube Data API v3**, tạo OAuth 2.0 Client ID với Redirect URI `http://localhost:4330/api/oauth/youtube/callback` → dán vào app → bấm **Kết nối Google / YouTube OAuth**.
-5. **Facebook Page Reels (Meta for Developers):** Nhập **Facebook Page ID** (chỉ hỗ trợ Fanpage) và **Page Access Token** có quyền `pages_manage_posts`, `pages_read_engagement`.
-6. Đổi chế độ từ **Dry-Run** sang **Live Publishing** khi sẵn sàng đăng thật.
+- **Gemini API Key:** Lấy tại Google AI Studio (`aistudio.google.com`) để viết kịch bản.
+- **Pexels API Key:** Lấy tại `pexels.com/api` để tải clip dọc 9:16.
+- **Telegram Bot:** Tạo bot với `@BotFather`, nhập Bot Token và nhắn `/start` để lấy `Owner Chat ID` khóa quyền sử dụng.
+- **YouTube Shorts:** Bật YouTube Data API v3 trên Google Cloud Console, cấu hình Redirect URI `http://localhost:4330/api/oauth/youtube/callback` rồi kết nối OAuth trong app.
+- **Facebook Page Reels:** Nhập Page ID và Page Access Token có quyền `pages_manage_posts` và `pages_read_engagement`.
+
+## Ghi chú
+
+- Phần tạo giọng đọc tích hợp hiện gọi `System.Speech` của Windows nên tính năng TTS tự động chỉ chạy trên Windows (trên macOS/Linux vẫn dùng được phần kịch bản, quản lý lịch đăng và ghép clip không giọng đọc).
+- Các API key nhập qua giao diện được lưu trong database local `data/reelpilot.sqlite` (đã có trong `.gitignore`).
